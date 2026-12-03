@@ -1,5 +1,19 @@
 import { useEffect, useState } from "react";
 import { FileText, Image, Music2, Video, UploadCloud, Search, Sparkles, Database, RefreshCw, Send, LoaderCircle } from "lucide-react";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
+
+function readMediaDuration(file, kind) {
+  return new Promise((resolve, reject) => {
+    const media = document.createElement(kind);
+    const objectUrl = URL.createObjectURL(file);
+    media.preload = "metadata";
+    media.onloadedmetadata = () => { const duration = media.duration; URL.revokeObjectURL(objectUrl); resolve(duration); };
+    media.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("Could not read media duration.")); };
+    media.src = objectUrl;
+  });
+}
 
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 const groups = [
@@ -62,6 +76,20 @@ export default function App() {
     if (!rule) { setNotice("Unsupported file type. Choose TXT, PDF, PNG, JPG, WEBP, MP3, WAV or MP4."); return; }
     if (file.size > rule.max) { setNotice(`${file.name} exceeds the ${Math.round(rule.max / 1024 / 1024)} MB limit.`); return; }
     if (files.filter(item => item.media_type === rule.type).length >= 20) { setNotice(`Maximum of 20 ${rule.type} files reached.`); return; }
+    try {
+      if (ext === "pdf") {
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        if (pdf.numPages > 50) { setNotice(`PDF has ${pdf.numPages} pages; maximum is 50.`); return; }
+      }
+      if (ext === "mp3" || ext === "wav") {
+        const duration = await readMediaDuration(file, "audio");
+        if (duration > 60) { setNotice("Audio must be 60 seconds or shorter."); return; }
+      }
+      if (ext === "mp4") {
+        const duration = await readMediaDuration(file, "video");
+        if (duration > 30) { setNotice("Video must be 30 seconds or shorter."); return; }
+      }
+    } catch (error) { setNotice(error.message || "Could not validate this file in the browser."); return; }
     setBusy(true); setNotice(`Uploading ${file.name}…`); setResults([]); setAnswer("");
     try {
       const form = new FormData();
