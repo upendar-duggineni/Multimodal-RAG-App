@@ -5,7 +5,7 @@ from fastapi import APIRouter, File, UploadFile, HTTPException
 from app.config import get_settings
 from app.services.mongo import get_collection, count_files, create_expiry
 from app.services.storage import upload_bytes
-from app.services.embeddings import embed_text, embed_media
+from app.services.embeddings import embed_text, embed_media_vectors
 from app.services.processors import process_text, process_pdf, validate_image, audio_duration, video_duration
 
 router = APIRouter(prefix="/api/upload", tags=["upload"])
@@ -77,7 +77,9 @@ async def upload_file(file: UploadFile = File(...)):
             for index, chunk in enumerate(chunks):
                 documents.append({**base, "chunk_index": index, "text": chunk, "embedding": embed_text(chunk)})
         else:
-            documents.append({**base, "chunk_index": 0, "text": "", "embedding": embed_media(data, expected_mime)})
+            vectors = embed_media_vectors(data, expected_mime)
+            for index, vector in enumerate(vectors):
+                documents.append({**base, "chunk_index": index, "text": "", "embedding": vector})
         collection.insert_many(documents)
         return {"file_id": file_id, "filename": filename, "media_type": media_type, "url": url, "chunks_indexed": len(documents)}
     except HTTPException:
