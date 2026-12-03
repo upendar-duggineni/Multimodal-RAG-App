@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
-from app.routes import upload, files, chat
+from app.routes import upload, files, chat, file_search
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.2.0")
@@ -17,6 +17,7 @@ app.add_middleware(
 app.include_router(upload.router)
 app.include_router(files.router)
 app.include_router(chat.router)
+app.include_router(file_search.router)
 
 
 @app.get("/")
