@@ -149,10 +149,12 @@ export default function App() {
         <button className="new-chat" onClick={() => { setQuery(""); setResults([]); setAnswer(""); setNotice(""); }}>＋ New search</button>
         <div className="side-heading"><span>LIBRARY · {files.length}</span><button title="Refresh library" onClick={loadLibrary}><RefreshCw size={14}/></button></div>
         <div className="library-list">
-          {files.length ? files.map(item => <div className="library-item" key={item.file_id}>
-            {item.media_type === "image" && item.url ? <img className="library-thumb" src={item.url} alt="" loading="lazy"/> : <span className="library-type">{item.media_type === "audio" ? <Music2 size={15}/> : item.media_type === "video" ? <Video size={15}/> : <FileText size={15}/>}</span>}
+          {files.filter(item => item.media_type === "image" && item.url).length > 0 && <div className="library-images">{files.filter(item => item.media_type === "image" && item.url).map(item => <a key={item.file_id} href={item.url} target="_blank" rel="noreferrer" title={item.filename}><img src={item.url} alt={item.filename} loading="lazy"/></a>)}</div>}
+          {files.filter(item => item.media_type !== "image").map(item => <div className="library-item" key={item.file_id}>
+            <span className="library-type">{item.media_type === "audio" ? <Music2 size={15}/> : item.media_type === "video" ? <Video size={15}/> : <FileText size={15}/>}</span>
             <span className="library-name" title={item.filename}>{item.filename}</span>
-          </div>) : <div className="library-empty"><Database size={22}/><p>Your indexed files will appear here.</p><small>Upload a file to start building your library.</small></div>}
+          </div>)}
+          {!files.length && <div className="library-empty"><Database size={22}/><p>Your indexed files will appear here.</p><small>Upload a file to start building your library.</small></div>}
         </div>
         <div className="sidebar-footer"><span className={health === "API connected" ? "dot online" : "dot"}></span>{health}</div>
       </aside>
