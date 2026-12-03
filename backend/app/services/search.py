@@ -18,3 +18,13 @@ def vector_search(vector: list[float], limit: int = 10) -> list[dict]:
         {"$project": {"embedding": 0}},
     ]
     return list(collection.aggregate(pipeline))
+
+
+def vector_search_many(vectors: list[list[float]], limit: int = 10) -> list[dict]:
+    best = {}
+    for vector in vectors:
+        for item in vector_search(vector, limit=limit):
+            key = (item.get("file_id"), item.get("chunk_index", 0))
+            if key not in best or item.get("score", 0) > best[key].get("score", 0):
+                best[key] = item
+    return sorted(best.values(), key=lambda item: item.get("score", 0), reverse=True)[:limit]
