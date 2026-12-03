@@ -134,4 +134,40 @@ Set the frontend API base URL to the local FastAPI server (for example, `http://
 
 ## Project status
 
-Initial repository scaffold. Implementation and deployment are to be completed incrementally.
+Core upload, indexing, library, text-chat, and file-similarity API routes plus the React workspace are now scaffolded. External service credentials, Atlas index creation, integration testing, and deployment configuration still need to be completed.
+
+## API endpoints
+
+- `GET /health` — backend health check
+- `GET /api/files` — list indexed files for the sidebar
+- `POST /api/upload` — validate, store, embed, and index a file (multipart field: `file`)
+- `POST /api/search` — vector search (JSON body: `{"message":"..." }`)
+- `POST /api/chat` — retrieve context and generate a grounded Claude answer
+- `POST /api/search/file` — attach a supported file and find similar indexed items
+
+## Create the vector index
+
+From the `backend` directory after setting `backend/.env`:
+
+```bash
+python -m scripts.create_vector_index
+```
+
+If your MongoDB Atlas cluster does not allow index creation through the database user, create a Vector Search index in the Atlas UI with the index name and definition described above. Wait until its status is READY before trying a search.
+
+## Important deployment prerequisites
+
+1. Set all backend secrets in Render's environment settings; do not add them to Vercel or any `VITE_*` variable.
+2. Set `FRONTEND_ORIGINS` to the exact deployed Vercel origin (no trailing path).
+3. Confirm the MongoDB Atlas network access rule allows the deployed backend and that the vector index is READY.
+4. Confirm the S3 bucket policy allows the intended public reads if browser previews are required. The app deliberately does not set object ACLs.
+5. Ask the bucket administrator to apply the 7-day S3 lifecycle expiration rule for the `rag-demo/` prefix. The app's MongoDB TTL index handles database records only.
+6. In Vercel, set the project root directory to `frontend` and add `VITE_API_BASE_URL` with the deployed Render service URL.
+
+## Current implementation notes
+
+- Text and PDF are split into overlapping 500-word chunks (50-word overlap).
+- Image, audio, and video files are embedded as media inputs.
+- Similarity results are filtered by `SIMILARITY_THRESHOLD`; tune this against your own relevant and irrelevant examples.
+- Video duration validation uses OpenCV metadata. Verify MP4 decoding works in the deployment environment.
+- Scanned PDFs without an extractable text layer currently need OCR support, which is not included yet.
