@@ -46,6 +46,22 @@ export default function App() {
 
   async function uploadFile(file) {
     if (!file) return;
+    const ext = file.name.toLowerCase().split(".").pop();
+    const rules = {
+      txt: { type: "text", max: 1 * 1024 * 1024 },
+      pdf: { type: "pdf", max: 10 * 1024 * 1024 },
+      png: { type: "image", max: 5 * 1024 * 1024 },
+      jpg: { type: "image", max: 5 * 1024 * 1024 },
+      jpeg: { type: "image", max: 5 * 1024 * 1024 },
+      webp: { type: "image", max: 5 * 1024 * 1024 },
+      mp3: { type: "audio", max: 10 * 1024 * 1024 },
+      wav: { type: "audio", max: 10 * 1024 * 1024 },
+      mp4: { type: "video", max: 20 * 1024 * 1024 }
+    };
+    const rule = rules[ext];
+    if (!rule) { setNotice("Unsupported file type. Choose TXT, PDF, PNG, JPG, WEBP, MP3, WAV or MP4."); return; }
+    if (file.size > rule.max) { setNotice(`${file.name} exceeds the ${Math.round(rule.max / 1024 / 1024)} MB limit.`); return; }
+    if (files.filter(item => item.media_type === rule.type).length >= 20) { setNotice(`Maximum of 20 ${rule.type} files reached.`); return; }
     setBusy(true); setNotice(`Uploading ${file.name}…`); setResults([]); setAnswer("");
     try {
       const form = new FormData();
