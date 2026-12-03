@@ -1,9 +1,9 @@
 from pathlib import Path
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from app.config import get_settings
-from app.services.embeddings import embed_media, embed_text
+from app.services.embeddings import embed_media_vectors, embed_text
 from app.services.processors import process_text, process_pdf, validate_image, audio_duration, video_duration
-from app.services.search import vector_search
+from app.services.search import vector_search, vector_search_many
 
 router = APIRouter(prefix="/api/search", tags=["similarity"])
 
@@ -46,16 +46,18 @@ async def search_by_file(file: UploadFile = File(...)):
             vector = embed_text(" ".join(chunks)[:12000])
         elif mime.startswith("image/"):
             validate_image(data)
-            vector = embed_media(data, mime)
+            vectors = embed_media_vectors(data, mime)
         elif mime.startswith("audio/"):
             if audio_duration(data) > settings.max_audio_seconds:
                 raise ValueError(f"Audio must be {settings.max_audio_seconds} seconds or shorter.")
-            vector = embed_media(data, mime)
+            vectors = embed_media_vectors(data, mime)
         else:
             if video_duration(data) > settings.max_video_seconds:
                 raise ValueError(f"Video must be {settings.max_video_seconds} seconds or shorter.")
             vector = embed_media(data, mime)
-        matches = vector_search(vector)
+        if ext in {".txt", ".pdf"}:
+            vectors = [vector]
+        matches = vector_search_many(vectors)
         return {"matches": [
             {"file_id": item.get("file_id"), "filename": item.get("filename"), "media_type": item.get("media_type"), "url": item.get("source_url"), "text": item.get("text"), "score": item.get("score"), "chunk_index": item.get("chunk_index")}
             for item in matches
