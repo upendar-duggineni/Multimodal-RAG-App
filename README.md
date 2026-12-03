@@ -169,7 +169,7 @@ If your MongoDB Atlas cluster does not allow index creation through the database
 ## Current implementation notes
 
 - Text and PDF are split into overlapping 500-word chunks (50-word overlap).
-- Image, audio, and video files are embedded as media inputs.
+- Image and audio files are embedded as media inputs; video indexing stores each returned segment/frame embedding so matching can find relevant portions.
 - Similarity results are filtered by `SIMILARITY_THRESHOLD`; tune this against your own relevant and irrelevant examples.
 - Video duration validation uses OpenCV metadata. Verify MP4 decoding works in the deployment environment.
 - Scanned PDFs without an extractable text layer currently need OCR support, which is not included yet.
