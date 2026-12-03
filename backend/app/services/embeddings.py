@@ -10,12 +10,12 @@ def _client():
     return genai.Client(api_key=settings.gemini_api_key)
 
 
-def embed_text(text: str) -> list[float]:
+def embed_text(text: str, task_type: str = "RETRIEVAL_DOCUMENT") -> list[float]:
     settings = get_settings()
     response = _client().models.embed_content(
         model=settings.gemini_embedding_model,
         contents=text,
-        config=types.EmbedContentConfig(output_dimensionality=settings.embedding_dimensions),
+        config=types.EmbedContentConfig(output_dimensionality=settings.embedding_dimensions, task_type=task_type),
     )
     return list(response.embeddings[0].values)
 
