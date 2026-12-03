@@ -54,7 +54,7 @@ async def search_by_file(file: UploadFile = File(...)):
         else:
             if video_duration(data) > settings.max_video_seconds:
                 raise ValueError(f"Video must be {settings.max_video_seconds} seconds or shorter.")
-            vector = embed_media(data, mime)
+            vectors = embed_media_vectors(data, mime)
         if ext in {".txt", ".pdf"}:
             vectors = [vector]
         matches = vector_search_many(vectors)
