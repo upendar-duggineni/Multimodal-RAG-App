@@ -1,5 +1,7 @@
 # Multimodal RAG App
 
+[![CI](https://github.com/upendar-duggineni/Multimodal-RAG-App/actions/workflows/ci.yml/badge.svg)](https://github.com/upendar-duggineni/Multimodal-RAG-App/actions/workflows/ci.yml)
+
 A multimodal retrieval-augmented generation application for indexing and searching text, PDFs, images, audio, and video.
 
 ## Planned stack
