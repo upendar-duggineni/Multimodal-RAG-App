@@ -37,17 +37,21 @@ def audio_duration(data: bytes) -> float:
 
 
 def video_duration(data: bytes) -> float:
-    import tempfile, os, subprocess, json
+    import os
+    import tempfile
+    import cv2
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
         tmp.write(data)
         path = tmp.name
+    capture = cv2.VideoCapture(path)
     try:
-        result = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", path],
-            capture_output=True, text=True, check=True,
-        )
-        return float(json.loads(result.stdout)["format"]["duration"])
-    except FileNotFoundError as exc:
-        raise ValueError("Video duration validation requires ffprobe on the server.") from exc
+        if not capture.isOpened():
+            raise ValueError("Could not read MP4 video metadata.")
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        frames = capture.get(cv2.CAP_PROP_FRAME_COUNT)
+        if not fps or fps <= 0 or frames <= 0:
+            raise ValueError("Could not determine video duration.")
+        return float(frames / fps)
     finally:
+        capture.release()
         os.unlink(path)
