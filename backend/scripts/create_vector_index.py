@@ -1,4 +1,5 @@
 from pymongo import MongoClient
+from pymongo.operations import SearchIndexModel
 from app.config import get_settings
 
 
@@ -17,11 +18,12 @@ def main():
         }]
     }
     try:
-        name = collection.create_search_index({
-            "name": settings.mongodb_vector_index,
-            "type": "vectorSearch",
-            "definition": definition,
-        })
+        model = SearchIndexModel(
+            definition=definition,
+            name=settings.mongodb_vector_index,
+            type="vectorSearch",
+        )
+        name = collection.create_search_index(model)
         print(f"Created Atlas Vector Search index: {name}")
     except Exception as exc:
         print(f"Could not create index automatically: {exc}")
