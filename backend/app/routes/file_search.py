@@ -39,7 +39,7 @@ async def search_by_file(file: UploadFile = File(...)):
         if ext == ".txt":
             chunks = process_text(name, data)
             if not chunks: raise ValueError("No text found in attachment.")
-            vector = embed_text(" ".join(chunks)[:12000])
+            vector = embed_text(" ".join(chunks)[:12000], task_type="RETRIEVAL_QUERY")
         elif ext == ".pdf":
             chunks = process_pdf(data, settings.max_pdf_pages)
             if not chunks: raise ValueError("No extractable text found in PDF.")
