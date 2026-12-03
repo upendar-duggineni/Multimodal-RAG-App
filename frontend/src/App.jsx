@@ -129,6 +129,22 @@ export default function App() {
 
   async function searchByAttachment() {
     if (!attachment || busy) return;
+    const ext = attachment.name.toLowerCase().split(".").pop();
+    const maxBytes = ({ txt: 1048576, pdf: 10485760, png: 5242880, jpg: 5242880, jpeg: 5242880, webp: 5242880, mp3: 10485760, wav: 10485760, mp4: 20971520 })[ext];
+    if (!maxBytes) { setNotice("Unsupported attachment type."); return; }
+    if (attachment.size > maxBytes) { setNotice("Attachment exceeds its allowed file-size limit."); return; }
+    try {
+      if (ext === "pdf") {
+        const pdf = await pdfjsLib.getDocument({ data: await attachment.arrayBuffer() }).promise;
+        if (pdf.numPages > 50) { setNotice("PDF attachments are limited to 50 pages."); return; }
+      }
+      if (ext === "mp3" || ext === "wav") {
+        if (await readMediaDuration(attachment, "audio") > 60) { setNotice("Audio attachments are limited to 60 seconds."); return; }
+      }
+      if (ext === "mp4") {
+        if (await readMediaDuration(attachment, "video") > 30) { setNotice("Video attachments are limited to 30 seconds."); return; }
+      }
+    } catch (error) { setNotice(error.message || "Could not validate attachment."); return; }
     setBusy(true); setNotice("Finding similar content…"); setResults([]); setAnswer("");
     try {
       const form = new FormData(); form.append("file", attachment);
