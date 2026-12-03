@@ -20,7 +20,7 @@ def embed_text(text: str) -> list[float]:
     return list(response.embeddings[0].values)
 
 
-def embed_media(data: bytes, mime_type: str) -> list[float]:
+def embed_media_vectors(data: bytes, mime_type: str) -> list[list[float]]:
     settings = get_settings()
     part = types.Part.from_bytes(data=data, mime_type=mime_type)
     response = _client().models.embed_content(
@@ -28,4 +28,11 @@ def embed_media(data: bytes, mime_type: str) -> list[float]:
         contents=[part],
         config=types.EmbedContentConfig(output_dimensionality=settings.embedding_dimensions),
     )
-    return list(response.embeddings[0].values)
+    return [list(embedding.values) for embedding in response.embeddings]
+
+
+def embed_media(data: bytes, mime_type: str) -> list[float]:
+    vectors = embed_media_vectors(data, mime_type)
+    if not vectors:
+        raise RuntimeError("Gemini returned no media embeddings")
+    return vectors[0]
