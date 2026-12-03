@@ -14,7 +14,7 @@ class ChatRequest(BaseModel):
 @router.post("/search")
 def search(request: ChatRequest):
     try:
-        vector = embed_text(request.message)
+        vector = embed_text(request.message, task_type="RETRIEVAL_QUERY")
         matches = vector_search(vector)
         return {"matches": [
             {"file_id": item.get("file_id"), "filename": item.get("filename"), "media_type": item.get("media_type"), "url": item.get("source_url"), "text": item.get("text"), "score": item.get("score")}
